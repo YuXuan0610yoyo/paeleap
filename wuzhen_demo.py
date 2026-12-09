@@ -74,7 +74,7 @@ def prepare_caption(brief, draft):
     platform = brief['platform']
     style = brief['text_style']
     allowed_styles = ('简洁', '活泼') if platform == 'xiaohongshu' else ('简洁',)
-    if (not audience or brief['attraction'] != WUZHEN or
+    if (brief.get('custom_answers') or not audience or brief['attraction'] != WUZHEN or
             brief['purpose'] != '种草推荐' or style not in allowed_styles):
         return draft
     title_format, opening, ending, tag, details = audience

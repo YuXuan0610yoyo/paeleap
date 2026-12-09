@@ -437,3 +437,205 @@ body:has(.st-key-creator_header) [data-testid="stMultiSelect"] [data-tag] { back
 @media (max-width: 380px) {
   .st-key-platform [data-testid="stRadioOption"] p { font-size: 14px !important; white-space: normal; text-align: left; }
 }
+
+/* BEGIN PAELEAP PLATFORM AND LANGUAGE POLISH */
+/* Keep each platform inside its own equal-width card. */
+.st-key-platform {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+.st-key-platform [role="radiogroup"] {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100% !important;
+  min-width: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+.st-key-platform [role="radiogroup"] > div {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.st-key-platform [data-testid="stRadioOption"] {
+  position: relative;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 60px;
+  padding: 9px 8px !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+.st-key-platform [data-testid="stRadioOption"] > div,
+.st-key-platform [data-testid="stRadioOption"] [data-testid="stMarkdownContainer"] {
+  min-width: 0 !important;
+  max-width: 100%;
+  margin: 0 !important;
+}
+.st-key-platform [data-testid="stRadioOption"] p {
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.25 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: center !important;
+  margin: 0 !important;
+}
+.st-key-platform [data-testid="stRadioOption"]::before {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  background-size: 21px !important;
+}
+/* Selected state is already clearly indicated by the blue border and fill.
+   Remove the redundant check circle so it cannot crowd or overlap the label. */
+.st-key-platform [data-testid="stRadioOption"]::after {
+  display: none !important;
+}
+/* When the picker itself is narrow, stack the icon and name rather than
+   shrinking the name or making the whole page horizontally scroll. */
+@container (max-width: 480px) {
+  .st-key-platform [data-testid="stRadioOption"] {
+    flex-direction: column !important;
+    gap: 5px !important;
+    min-height: 70px;
+    padding: 8px 4px !important;
+  }
+  .st-key-platform [data-testid="stRadioOption"] p {
+    font-size: 12px !important;
+  }
+}
+@container (max-width: 210px) {
+  .st-key-platform [role="radiogroup"] {
+    grid-template-columns: 1fr;
+  }
+  .st-key-platform [data-testid="stRadioOption"] {
+    flex-direction: row !important;
+    min-height: 44px;
+  }
+}
+/* Equal-sized language segments, centred on both axes. */
+.st-key-creator_header .st-key-language {
+  min-width: 0;
+  width: 100% !important;
+}
+.st-key-creator_header .st-key-language [role="radiogroup"] {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch !important;
+  gap: 3px !important;
+  width: 100% !important;
+  max-width: 144px;
+  min-width: 0;
+  padding: 3px !important;
+  margin: 0 0 0 auto !important;
+  box-sizing: border-box;
+  border-radius: 999px;
+}
+.st-key-creator_header .st-key-language [role="radiogroup"] > div {
+  display: flex !important;
+  align-items: stretch !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+.st-key-creator_header .st-key-language [role="radiogroup"] label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+  border-radius: 999px;
+  text-align: center;
+}
+/* Target the visible text wrappers only, leaving the native radio state intact. */
+.st-key-creator_header .st-key-language label div:has([data-testid="stMarkdownContainer"]),
+.st-key-creator_header .st-key-language label [data-testid="stMarkdownContainer"] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  text-align: center !important;
+}
+.st-key-creator_header .st-key-language label p {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.2 !important;
+  font-size: 12px !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+.st-key-creator_header .st-key-language label:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+/* END PAELEAP PLATFORM AND LANGUAGE POLISH */
+
+/* BEGIN PAELEAP PUBLISHING UI */
+.st-key-publish_toolbar { margin: 0 0 12px; }
+.st-key-publish_toolbar [data-testid="stHorizontalBlock"] { align-items: center; gap: 12px; }
+.st-key-publish_toolbar [data-testid="stCaptionContainer"] p { color: #60718b; font-size: 14px; margin: 0; }
+.st-key-publish_toolbar [data-testid="stPopover"] { width: 100%; }
+.st-key-publish_toolbar [data-testid="stPopover"] button {
+  width: 100%; min-height: 44px; border: 1px solid #0757ef !important;
+  border-radius: 9px !important; background: #0757ef !important;
+  color: #fff !important; font-weight: 600; box-shadow: none !important;
+  padding: 8px 14px !important;
+}
+.st-key-publish_toolbar [data-testid="stPopover"] button p,
+.st-key-publish_toolbar [data-testid="stPopover"] button svg { color: #fff !important; }
+.st-key-publish_toolbar [data-testid="stPopover"] button:hover { background: #0049d5 !important; }
+.st-key-publish_toolbar [data-testid="stPopover"] button:disabled { opacity: .55; }
+.st-key-publish_toolbar [data-testid="stPopover"] button:focus-visible { outline: 2px solid #68a7ff !important; outline-offset: 2px; }
+/* Scope portal styling to the publishing content, not other popovers. */
+[data-testid="stPopoverBody"]:has(.st-key-publish_panel) {
+  background: #fff !important; color: #0b1e42 !important; border: 1px solid #d8e1ee !important;
+  border-radius: 14px !important; box-shadow: 0 12px 32px #061a431c !important;
+  width: min(420px, calc(100vw - 32px)) !important; max-width: calc(100vw - 32px) !important;
+  max-height: min(76vh, 720px); overflow-y: auto;
+}
+.st-key-publish_panel { --clay: #0757ef; color: #0b1e42; gap: 9px !important; }
+.st-key-publish_panel h3 { color: #0b1e42 !important; font-size: 19px !important; margin: 0 !important; }
+.st-key-publish_panel p { line-height: 1.45; }
+.st-key-publish_panel [data-testid="stCaptionContainer"] p { color: #60718b !important; font-size: 12px !important; }
+.st-key-publish_panel [data-testid="stExpander"] details { border: 1px solid #d8e1ee !important; border-radius: 8px !important; }
+.st-key-publish_panel [data-testid="stExpander"] summary:focus-visible { outline: 2px solid #0757ef !important; outline-offset: -2px; }
+.st-key-publish_panel [data-testid="stDownloadButton"] button,
+.st-key-publish_panel [data-testid="stLinkButton"] a,
+.st-key-publish_panel .stButton button {
+  border-radius: 8px !important; min-height: 42px !important; padding: 8px 12px !important;
+  font-size: 14px !important; font-weight: 600; box-shadow: none !important;
+}
+.st-key-publish_panel [data-testid="stDownloadButton"] button { border: 1px solid #cbd8eb !important; background: #f0f5ff !important; color: #0757ef !important; }
+.st-key-publish_panel [data-testid="stLinkButton"] a:not([aria-disabled="true"]) { background: #0757ef !important; color: #fff !important; border: 1px solid #0757ef !important; }
+.st-key-publish_panel [data-testid="stLinkButton"] a[aria-disabled="true"] { background: #eef2f7 !important; color: #8190a4 !important; border: 1px solid #d8e1ee !important; }
+.st-key-publish_panel [data-testid="stCheckbox"] label:has(input:checked) > div:first-child { background: #0757ef !important; border-color: #0757ef !important; }
+.st-key-publish_panel [data-testid="stAlert"] { border-radius: 8px; }
+.st-key-publish_panel [data-testid="stCode"] pre { max-height: 150px; overflow: auto; }
+@media (max-width: 700px) {
+  .st-key-publish_toolbar [data-testid="stHorizontalBlock"] { gap: 6px !important; }
+}
+/* END PAELEAP PUBLISHING UI */
+
+/* PAELEAP PUBLISH LINK CONTRAST V1 */
+/* Streamlit's nested Markdown text has its own color; override it too. */
+.st-key-publish_panel [data-testid="stLinkButton"] a:not([aria-disabled="true"]),
+.st-key-publish_panel [data-testid="stLinkButton"] a:not([aria-disabled="true"]) * {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}

@@ -137,10 +137,14 @@ def test_ui_choices_reach_copy_and_clear_pending_snapshot():
 def test_ui_custom_museum_event_validation_and_category_reset():
     a = app()
     a.selectbox(key='input_category').select('博物馆').run()
+    # A researched museum is now available; explicitly choose a custom venue.
+    assert not a.exception and not a.button(key='generate_v2').disabled
+    a.selectbox(key='example').select('其他场所（填写资料）').run()
     assert not a.exception and a.button(key='generate_v2').disabled
     a.text_input(key='place').set_value('测试博物馆').run()
     a.text_area(key='custom_introduction').set_value('介绍本地植物的场所。').run()
     a.text_area(key='custom_highlights').set_value('叶片展｜展示三种叶片。').run()
+    a.multiselect(key='focus_choices').set_value(['叶片展']).run()
     assert not a.button(key='generate_v2').disabled
     a.selectbox(key='copy_purpose').select('活动宣传').run()
     assert a.button(key='generate_v2').disabled

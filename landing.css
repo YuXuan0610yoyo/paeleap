@@ -82,3 +82,78 @@ body:has(.st-key-landing_header) [data-testid="stMainBlockContainer"] > div { ga
   .landing-photo { width: 168px; height: 232px; border-radius: 12px; }
   .landing-credits { padding-inline: 20px; }
 }
+
+/* BEGIN PAELEAP LANDING LANGUAGE ALIGNMENT */
+.st-key-landing_header .st-key-language {
+  width: 100% !important;
+  min-width: 0;
+}
+.st-key-landing_header .st-key-language [role="radiogroup"] {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch !important;
+  gap: 3px !important;
+  width: 100% !important;
+  max-width: 144px;
+  min-width: 0;
+  margin: 0 0 0 auto !important;
+  padding: 3px !important;
+  box-sizing: border-box;
+  border-radius: 999px;
+}
+.st-key-landing_header .st-key-language [role="radiogroup"] > div {
+  display: flex !important;
+  align-items: stretch !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.st-key-landing_header .st-key-language [role="radiogroup"] label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 999px;
+  text-align: center !important;
+}
+/* Center Streamlit's visible text wrappers, not the hidden radio input. */
+.st-key-landing_header .st-key-language label div:has([data-testid="stMarkdownContainer"]),
+.st-key-landing_header .st-key-language label [data-testid="stMarkdownContainer"] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center !important;
+}
+.st-key-landing_header .st-key-language label p {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+}
+.st-key-landing_header .st-key-language label:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+@media (max-width: 700px) {
+  .st-key-landing_header [data-testid="stColumn"]:last-child {
+    flex-basis: 116px !important;
+    width: 116px !important;
+    min-width: 116px !important;
+  }
+}
+/* END PAELEAP LANDING LANGUAGE ALIGNMENT */

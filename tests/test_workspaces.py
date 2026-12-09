@@ -63,10 +63,13 @@ def test_preview_edits_survive_and_regeneration_requires_explicit_replace(studio
 def test_custom_input_validation_and_workspace_preservation(studio):
     a=studio
     a.selectbox(key='input_category').select('博物馆').run()
+    assert not a.button(key='generate_caption').disabled
+    a.selectbox(key='example').select('其他场所（填写资料）').run()
     assert a.button(key='generate_caption').disabled
     a.text_input(key='place').set_value('测试博物馆').run()
     a.text_area(key='custom_introduction').set_value('本地植物展示。').run()
     a.text_area(key='custom_highlights').set_value('叶片展｜展示三种叶片。').run()
+    a.multiselect(key='focus_choices').set_value(['叶片展']).run()
     navigate(a,'preview');navigate(a,'image');navigate(a,'text')
     assert a.text_input(key='place').value == '测试博物馆'
     a.button(key='generate_caption').click().run()
@@ -123,7 +126,7 @@ def test_workspace_navigation_keeps_preview_without_caption_next_button(studio):
 def test_language_switch_translates_controls_and_preserves_choices(studio):
     a=studio
     assert a.selectbox(key='text_style').label == 'Writing tone'
-    assert a.selectbox(key='text_style').options == ['Concise','Lively','Formal']
+    assert a.selectbox(key='text_style').options == ['Concise','Lively','Formal','Other (type your own)']
     a.selectbox(key='target_audience').select('亲子家庭').run()
     a.selectbox(key='text_style').select('活泼').run()
     for lang in ['中文', 'English', '中文']:

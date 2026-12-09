@@ -5,7 +5,9 @@ from template_engine import generate_drafts
 INPUT_KEYS = ('platform', 'input_category', 'example', 'place', 'focus_choices', 'primary_focus',
               'input_case_signature', 'keywords', 'text_style', 'copy_purpose',
               'target_audience', 'learning_stage', 'visit_duration', 'custom_introduction',
-              'custom_highlights', 'event_name', 'event_date', 'event_location', 'event_participation')
+              'custom_highlights', 'event_name', 'event_date', 'event_location', 'event_participation',
+              'target_audience_custom', 'text_style_custom', 'text_style_base',
+              'copy_purpose_custom', 'copy_purpose_base', 'custom_category')
 
 
 def preserve_inputs():

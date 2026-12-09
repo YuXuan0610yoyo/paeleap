@@ -3,6 +3,14 @@ import streamlit as st
 from attraction_catalog import CATEGORY_TOPICS
 
 EN = {
+'其他（自定义）':'Other (type your own)',
+'自定义目标人群':'Your target audience',
+'自定义文本风格':'Your writing tone',
+'自定义推文目的':'Your post purpose',
+'选择基础文本风格':'Base tone for offline generation',
+'选择基础推文目的':'Base purpose for offline generation',
+'自定义景区类型说明（选填）':'Custom category description (optional)',
+'离线模板使用基础选项生成；自定义风格和目的保留供编辑参考，请在预览中进一步调整。':'Offline generation uses the base options. Custom tone and purpose are kept as editing notes; refine them in Preview.',
 '请选择':'Select an option',
 '输入景点名称搜索':'Search for an attraction',
 '选择或输入推广重点':'Select or type highlights',

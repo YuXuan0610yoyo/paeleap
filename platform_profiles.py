@@ -45,7 +45,7 @@ PLATFORM_PROFILES = {
         "unverified_manual_limits": ["title_length", "body_length", "image_count", "image_size", "image_formats"],
     },
     "douyin": {
-        "labels": {"zh": "抖音图文", "en": "Douyin image posts"},
+        "labels": {"zh": "抖音图文", "en": "Douyin"},
         "content_type": "image_text",
         "recommendations": {
             "copy_structure": ["首句核心看点", "逐页短句", "已知实用信息"],

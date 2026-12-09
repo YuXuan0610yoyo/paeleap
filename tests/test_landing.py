@@ -94,6 +94,8 @@ def test_caption_versions_keep_edits_in_the_new_results_panel():
     assert app.text_input(key='empty_caption_title').disabled
     app.button(key='generate_caption').click().run()
     app.text_input(key='draft_0_title').set_value('我修改的标题').run()
+    app.radio(key='workspace').set_value('preview').run()
+    assert app.text_input(key='draft_0_title').value == '我修改的标题'
     app.selectbox(key='caption_variant').select(1).run()
     assert app.text_input(key='draft_1_title').value != '我修改的标题'
     app.selectbox(key='caption_variant').select(0).run()
@@ -105,15 +107,24 @@ def test_reference_photo_follows_the_generated_destination():
     app = AppTest.from_file(str(ROOT / 'app.py')).run()
     app.button(key='enter_studio').click().run()
     app.button(key='generate_caption').click().run()
-    references = next(panel for panel in app.get('popover') if panel.proto.popover.label == '素材参考')
-    assert any('alt="乌镇西栅"' in item.value for item in references.markdown)
+    # Photos are now uploaded in the Image workspace rather than a reference popover.
+    # Inject a local photo as existing state, then exercise destination changes via the UI.
+    from PIL import Image
+    result = app.session_state['result']
+    assert result['text_plan']['attraction'] == '乌镇西栅'
+    result.update(image=Image.new('RGB', (16, 16), 'blue'),
+                  image_source='local_upload', image_plan={'attraction': '乌镇西栅'})
+    app.session_state['result'] = result
     app.selectbox(key='input_category').select('自然景观').run()
-    # An existing draft and its photo remain together until regenerated.
-    references = next(panel for panel in app.get('popover') if panel.proto.popover.label == '素材参考')
-    assert any('alt="乌镇西栅"' in item.value for item in references.markdown)
+    result = app.session_state['result']
+    assert result['text_plan']['attraction'] == '乌镇西栅'
+    assert result['image_plan']['attraction'] == '乌镇西栅'
+    assert result['image'].getpixel((0, 0)) == (0, 0, 255)
     app.button(key='generate_caption').click().run()
-    references = next(panel for panel in app.get('popover') if panel.proto.popover.label == '素材参考')
-    assert any('alt="杭州西湖"' in item.value for item in references.markdown)
+    result = app.session_state['result']
+    assert result['text_plan']['attraction'] == '杭州西湖'
+    assert result.get('image') is None
+    assert result.get('image_plan', {}).get('attraction') != '乌镇西栅'
     assert not app.exception
 
 

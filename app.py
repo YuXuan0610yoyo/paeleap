@@ -8,6 +8,7 @@ import streamlit as st
 from dotenv import load_dotenv
 from ui_workspaces import render_navigation
 from ui_results import render_results
+from publishing import render_publishing
 from local_photo import decode_photo, clear_photo_if_removed, remove_photo
 from input_fields import render_input_fields
 from platform_profiles import DEFAULT_PLATFORM, platform_label
@@ -223,7 +224,7 @@ if demo_mode and published_platform:
                           horizontal_alignment='center'):
             st.markdown('<span class="wuzhen-publish-check" aria-hidden="true">✓</span>',
                         unsafe_allow_html=True)
-            st.markdown('## ' + label('Publish successful', '发布成功'))
+            st.markdown('## ' + label('Simulation complete', '模拟发布完成'))
             st.caption(label('Demo · Simulated publishing to {platform}.',
                              '演示模式 · 已模拟发布到{platform}。').format(platform=platform_name))
             st.button(label('Return home', '返回首页'), key='wuzhen_publish_home',
@@ -296,11 +297,43 @@ if workspace == 'image':
         image_ready = st.session_state.get('result', {}).get('image') is not None
 
 if workspace == 'preview':
+    with st.container(key='publish_toolbar'):
+        publish_intro, publish_action = st.columns([3, 1], gap='small', vertical_alignment='center')
+        with publish_intro:
+            st.caption(label('Review your post before sharing.', '发布前请核对图文内容。'))
+        with publish_action:
+            with st.popover(label('Publish options', '发布选项'), width='stretch',
+                            disabled=not bool(st.session_state.get('result', {}).get('variants'))):
+                with st.container(key='publish_panel'):
+                    render_publishing(st.session_state.get('result', {}), label, lang, demo=demo_draft)
+                    if demo_draft:
+                        with st.expander(label('Demo only', '仅供演示')):
+                            st.caption(label('This is a simulation, not a real publication.', '此操作仅模拟发布，不会实际发布。'))
+                            st.button(label('Simulate publishing', '模拟发布'), key='wuzhen_publish',
+                                      disabled=st.session_state.get('result', {}).get('image') is None,
+                                      on_click=complete_demo_publish, args=(saved_plan['platform'],),
+                                      width='stretch')
     if demo_draft:
         wuzhen_demo.render_post(st.session_state['result'], label, lang)
     else:
         with st.container(border=False):
             render_results(workspace, field, label, t, lang)
+    preview_result = st.session_state.get('result', {})
+    custom = preview_result.get('text_plan', {}).get('custom_answers', {})
+    if custom:
+        with st.expander(label('Custom editing preferences', '自定义编辑偏好')):
+            for key, en, zh in [('audience', 'Audience', '目标人群'), ('tone', 'Tone', '文本风格'),
+                                ('purpose', 'Purpose', '推文目的'), ('category', 'Category detail', '景区类型说明')]:
+                if custom.get(key):
+                    st.text(label(en, zh) + ': ' + custom[key])
+            st.caption(label('Offline templates use the selected base tone and purpose. Refine the text before publishing.',
+                             '离线模板按基础风格和目的生成，请在发布前进一步编辑。'))
+    if demo_draft and preview_result.get('variants'):
+        index, title, caption, hashtags = wuzhen_demo._current_draft(preview_result)
+        with st.expander(label('Edit final demo caption', '编辑最终演示文案')):
+            field(st.text_input, f'draft_{index}_title', title, label=label('Title', '标题'))
+            field(st.text_area, f'draft_{index}_caption', caption, label=label('Caption', '正文'))
+            field(st.text_area, f'draft_{index}_hashtags', hashtags, label=label('Hashtags', '话题标签'))
 
 result = st.session_state.get('result', {})
 has_copy = bool(result.get('variants'))
@@ -318,8 +351,3 @@ if workspace != 'text':
                 st.button(next_label, key='workflow_next',
                           disabled=not has_copy or (demo_draft and not image_ready),
                           on_click=go_to, args=('preview',), type='primary', width='stretch')
-            elif workspace == 'preview' and demo_draft:
-                st.button(label('Publish', '一键发布'), key='wuzhen_publish',
-                          disabled=not has_copy or result.get('image') is None,
-                          on_click=complete_demo_publish, args=(saved_plan['platform'],),
-                          type='primary', width='stretch')

@@ -42,6 +42,21 @@ def _reset_place_details():
         st.session_state.pop(key, None)
 
 
+OTHER_ANSWER = '其他（自定义）'
+
+def _guided_answer(ui, label, options, key, *, start_blank, custom_label, base_label, audience=False, **kwargs):
+    """Preserve canonical values for offline templates; keep free text separately."""
+    selected = ui.selectbox(label, [*options, OTHER_ANSWER], key=key,
+                            index=None if start_blank else 0, **kwargs)
+    if selected != OTHER_ANSWER:
+        return selected, ''
+    custom = ui.text_input(custom_label, key=key + '_custom', max_chars=120).strip()
+    if audience:
+        return (options[0] if custom else None), custom
+    base = ui.selectbox(base_label, options, key=key + '_base')
+    return (base if custom else None), custom
+
+
 def render_input_fields(language="中文", *, start_blank=False):
     from input_labels import LocalizedFields
     ui = LocalizedFields(language)
@@ -117,15 +132,20 @@ def render_input_fields(language="中文", *, start_blank=False):
                     ('选 1–3 项，也可输入后按回车添加。' if language == '中文' else
                      'Choose 1–3 highlights, or type your own and press Enter.') + '</div>', unsafe_allow_html=True)
     with st.container(key='audience_group', gap=None):
-        audience = ui.selectbox('目标人群', AUDIENCES[:3] if start_blank else AUDIENCES,
-                                key='target_audience', index=None if start_blank else 0, **blank_placeholder)
-    style = ui.selectbox('文本风格', STYLES, key='text_style', index=None if start_blank else 0,
-                         help='简洁：短句直述；活泼：轻松口语；严肃：稳重说明。', **blank_placeholder)
-    purpose = ui.selectbox('推文目的', PURPOSES, key='copy_purpose',
-                           index=None if start_blank else 0, **blank_placeholder)
+        audience, custom_audience = _guided_answer(ui, '目标人群', AUDIENCES[:3] if start_blank else AUDIENCES,
+            'target_audience', start_blank=start_blank, custom_label='自定义目标人群', base_label='', audience=True,
+            **blank_placeholder)
+    style, custom_tone = _guided_answer(ui, '文本风格', STYLES, 'text_style', start_blank=start_blank,
+        custom_label='自定义文本风格', base_label='选择基础文本风格',
+        help='简洁：短句直述；活泼：轻松口语；严肃：稳重说明。', **blank_placeholder)
+    purpose, custom_purpose = _guided_answer(ui, '推文目的', PURPOSES, 'copy_purpose', start_blank=start_blank,
+        custom_label='自定义推文目的', base_label='选择基础推文目的', **blank_placeholder)
+    if custom_tone or custom_purpose:
+        ui.caption('离线模板使用基础选项生成；自定义风格和目的保留供编辑参考，请在预览中进一步调整。')
     if st.session_state.get('primary_focus') not in selected:
         st.session_state['primary_focus'] = selected[0] if selected else None
     with st.expander('更多选项' if language == '中文' else 'More options'):
+        custom_category = ui.text_input('自定义景区类型说明（选填）', key='custom_category', max_chars=120).strip()
         primary = ui.selectbox('最想突出的一个重点', selected, key='primary_focus', disabled=not selected,
                                help='这个重点会进入标题和开头，其余选择作为支持内容。')
         supplement = ui.text_area('补充事实（选填）', key='keywords', max_chars=600,
@@ -146,7 +166,7 @@ def render_input_fields(language="中文", *, start_blank=False):
     if input_error:
         ui.warning(input_error)
         return None
-    if start_blank and not all((st.session_state['platform'], category, example, selected, audience, style, purpose)):
+    if not all((st.session_state.get('platform'), category, example, selected, audience, style, purpose)):
         return None
     if any(len(value) > 30 for value in selected):
         ui.warning('推广重点请控制在30字以内。')
@@ -157,11 +177,15 @@ def render_input_fields(language="中文", *, start_blank=False):
                               'text': f'可以把「{value}」作为观察或咨询的方向，具体信息以景区资料为准。',
                               'source': '用户选择的推广方向', 'provenance': 'editorial_angle'}
     try:
-        return build_detailed_brief(name=data['name'] if data else name, category=category,
+        brief = build_detailed_brief(name=data['name'] if data else name, category=category,
             style=style, purpose=purpose, audience=audience, highlights=list(choices.values()),
             selected=selected, primary=primary, data=data, introduction=introduction,
             supplement=supplement, stage=stage, duration=duration, event=event,
             platform=st.session_state['platform'])
+        custom = {k: v for k, v in dict(audience=custom_audience, tone=custom_tone, purpose=custom_purpose, category=custom_category).items() if v}
+        if custom:
+            brief['custom_answers'] = custom
+        return brief
     except ValueError as exc:
         ui.warning(str(exc))
         return None

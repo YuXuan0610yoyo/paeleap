@@ -1,0 +1,8 @@
+# Mentor feedback: custom answers and publishing / 导师反馈：自定义填写与发布
+
+- The existing curated dropdowns are retained. Audience, tone and purpose have a custom option. Custom audience appears in the offline caption; free-form tone and purpose are retained as editorial preferences, with a required existing template as the actual offline generation strategy. Users should edit the caption for nuance. An optional category description is retained separately; the canonical category remains the source/template classification.
+- Final Preview exports the selected, edited title, caption and hashtags plus numbered PNGs. Review and open the official creator center to publish manually. No account is connected and no actual publication is claimed. The Wuzhen simulation is explicitly labelled.
+- Direct posting is not enabled. Douyin documents image publishing with `video.create`, application approval and user consent: https://open.douyin.com/platform/resource/docs/openapi/video-management/douyin/publish-img/publish/ . Xiaohongshu lists `write_notes` as planned and restricted: https://openaccount.xiaohongshu.com/docs/scope . Its client sharing SDK is a separate integration path: https://agora.xiaohongshu.com/doc .
+- Before enabling real account linking, obtain platform approval and verify scopes, implement OAuth state and PKCE where supported, encrypt per-user tokens on the server, implement expiry/revocation, explicit confirmation of account and final content, and redacted audit logs. Never collect user passwords or session cookies.
+
+Run: `python -m pip install -r requirements.txt` then `python -m streamlit run app.py`. Run tests with `python -m pytest -q`. No API credentials are required for the offline caption flow or manual export.

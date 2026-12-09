@@ -23,6 +23,9 @@ def test_wuzhen_recording_flow_keeps_one_image_and_uses_platform_layout():
     app.selectbox(key='example').select('乌镇西栅').run()
     assert app.multiselect(key='focus_choices').value == []
     app.multiselect(key='focus_choices').set_value(['水乡风景', '蓝印花布']).run()
+    # The blank-start demo requires tone and purpose as well as audience.
+    app.selectbox(key='text_style').select('简洁').run()
+    app.selectbox(key='copy_purpose').select('种草推荐').run()
 
     for audience, caption_fragment in [
         ('一般游客', '慢慢走'),
@@ -36,9 +39,12 @@ def test_wuzhen_recording_flow_keeps_one_image_and_uses_platform_layout():
         assert '老邮局' not in caption
 
     app.radio(key='workspace').set_value('image').run()
-    app.button(key='generate_image').click().run()
+    # The demo now exposes explicit cover choices, not random generation.
+    first_button = next(b for b in app.button if (b.key or '').startswith('choose_') and not b.disabled)
+    first_button.click().run()
     first = app.session_state['result']['image_plan']['asset']
-    app.button(key='generate_image').click().run()
+    second_button = next(b for b in app.button if (b.key or '').startswith('choose_') and not b.disabled)
+    second_button.click().run()
     selected = app.session_state['result']['image_plan']['asset']
     assert selected != first
 
@@ -53,5 +59,6 @@ def test_wuzhen_recording_flow_keeps_one_image_and_uses_platform_layout():
         post = next(item.value for item in app.markdown if item.value.startswith('<article class="prepared-post '))
         assert f'prepared-post--{platform}' in post
         assert caption.splitlines()[0] in post
-        assert re.search(r'<img[^>]+src="data:image/jpeg;base64,', post)
+        mime = 'png' if platform == 'xiaohongshu' else 'jpeg'
+        assert re.search(r'<img[^>]+src="data:image/' + mime + r';base64,', post)
         assert app.session_state['result']['image_plan']['asset'] == selected

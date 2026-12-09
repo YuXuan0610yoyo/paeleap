@@ -140,6 +140,9 @@ def build_detailed_brief(*, name, category, style, purpose, audience, highlights
 def _audience_angle(b):
     lead = b['highlights'][0]['label']
     category_focus = CATEGORY_GUIDANCE[b['category']][1]
+    custom = b.get('custom_answers', {}).get('audience')
+    if custom:
+        return f'如果你是{custom}，可以围绕{lead}，从{category_focus}中寻找自己感兴趣的细节。'
     learning_task = {
         '不限定': '提出一个观察问题，记录发现，再用自己的话整理',
         '小学': '找出一个看得见的细节，用一句话或一幅画记录',

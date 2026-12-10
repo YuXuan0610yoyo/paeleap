@@ -71,25 +71,23 @@ def render_input_fields(language="中文", *, start_blank=False):
                  'Publishing platform<small>Choose where to publish your caption and images.</small>') +
                 '</div></div>', unsafe_allow_html=True)
     with st.container(key='platform_row'):
-        label_column, choice_column = st.columns([.22, 1], gap='small', vertical_alignment='center')
-        with label_column:
-            st.markdown('<div class="platform-label">' +
-                        ('发布平台' if language == '中文' else 'Platform') +
-                        ' <span aria-hidden="true">*</span></div>', unsafe_allow_html=True)
-        with choice_column:
-            st.radio('发布平台' if language == '中文' else 'Publishing platform',
-                     list(PLATFORM_PROFILES), key='platform', horizontal=True,
-                     format_func=lambda value: platform_label(value, language), label_visibility='collapsed',
-                     index=None if start_blank else 0, width='stretch')
+        st.radio('发布平台' if language == '中文' else 'Publishing platform',
+                 list(PLATFORM_PROFILES), key='platform', horizontal=True,
+                 format_func=lambda value: platform_label(value, language), label_visibility='collapsed',
+                 index=None if start_blank else 0, width='stretch')
     st.markdown('<div class="creator-section creator-section-details"><span>2</span><div>' +
                 ('景点资料<small>选择景点和推广重点，生成贴合的文案</small>' if language == '中文' else
                  'Destination details<small>Choose a place and its highlights</small>') +
                 '</div></div>', unsafe_allow_html=True)
-    category = ui.selectbox('景区类型', CATEGORIES, key='input_category', index=None if start_blank else 0,
-                            on_change=_change_category, args=(start_blank,), **blank_placeholder)
-    with st.container(key='attraction_group', gap=None):
-        example = ui.selectbox('景点', [*CASES, CUSTOM], key='example', on_change=_change_example,
-                               index=None if start_blank else 0, placeholder='输入景点名称搜索')
+    with st.container(key='ref_destination_row'):
+        category_col, attraction_col = st.columns(2, gap='small')
+        with category_col:
+            category = ui.selectbox('景区类型', CATEGORIES, key='input_category', index=None if start_blank else 0,
+                                    on_change=_change_category, args=(start_blank,), **blank_placeholder)
+        with attraction_col:
+            with st.container(key='attraction_group', gap=None):
+                example = ui.selectbox('景点', [*CASES, CUSTOM], key='example', on_change=_change_example,
+                                       index=None if start_blank else 0, placeholder='输入景点名称搜索')
     if example == CUSTOM:
         st.session_state.setdefault('place', '')
         name = ui.text_input('场所名称', key='place', max_chars=80, placeholder='填写景点或场所名称')
@@ -131,15 +129,20 @@ def render_input_fields(language="中文", *, start_blank=False):
         st.markdown('<div class="field-help">' +
                     ('选 1–3 项，也可输入后按回车添加。' if language == '中文' else
                      'Choose 1–3 highlights, or type your own and press Enter.') + '</div>', unsafe_allow_html=True)
-    with st.container(key='audience_group', gap=None):
-        audience, custom_audience = _guided_answer(ui, '目标人群', AUDIENCES[:3] if start_blank else AUDIENCES,
-            'target_audience', start_blank=start_blank, custom_label='自定义目标人群', base_label='', audience=True,
-            **blank_placeholder)
-    style, custom_tone = _guided_answer(ui, '文本风格', STYLES, 'text_style', start_blank=start_blank,
-        custom_label='自定义文本风格', base_label='选择基础文本风格',
-        help='简洁：短句直述；活泼：轻松口语；严肃：稳重说明。', **blank_placeholder)
-    purpose, custom_purpose = _guided_answer(ui, '推文目的', PURPOSES, 'copy_purpose', start_blank=start_blank,
-        custom_label='自定义推文目的', base_label='选择基础推文目的', **blank_placeholder)
+    with st.container(key='ref_preferences_row'):
+        audience_col, tone_col, purpose_col = st.columns(3, gap='small')
+        with audience_col:
+            with st.container(key='audience_group', gap=None):
+                audience, custom_audience = _guided_answer(ui, '目标人群', AUDIENCES[:3] if start_blank else AUDIENCES,
+                    'target_audience', start_blank=start_blank, custom_label='自定义目标人群', base_label='', audience=True,
+                    **blank_placeholder)
+        with tone_col:
+            style, custom_tone = _guided_answer(ui, '文本风格', STYLES, 'text_style', start_blank=start_blank,
+                custom_label='自定义文本风格', base_label='选择基础文本风格',
+                help='简洁：短句直述；活泼：轻松口语；严肃：稳重说明。', **blank_placeholder)
+        with purpose_col:
+            purpose, custom_purpose = _guided_answer(ui, '推文目的', PURPOSES, 'copy_purpose', start_blank=start_blank,
+                custom_label='自定义推文目的', base_label='选择基础推文目的', **blank_placeholder)
     if custom_tone or custom_purpose:
         ui.caption('离线模板使用基础选项生成；自定义风格和目的保留供编辑参考，请在预览中进一步调整。')
     if st.session_state.get('primary_focus') not in selected:
@@ -189,3 +192,5 @@ def render_input_fields(language="中文", *, start_blank=False):
     except ValueError as exc:
         ui.warning(str(exc))
         return None
+
+# PAELEAP_REFERENCE_LAYOUT_V1

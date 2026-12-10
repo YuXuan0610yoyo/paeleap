@@ -24,6 +24,12 @@ def simple_selections(style, mood, ratio, has_photo=False, use_portrait=False):
             'treatment': 'subtle'}
 
 
+def _has_reference_image(result):
+    # Older saved drafts and test fixtures may have a photo without source metadata.
+    # Generated concepts are outputs, never input reference photos.
+    return result.get('image') is not None and result.get('image_source') in (None, 'local_upload')
+
+
 def selected_caption(state):
     result=state.get('result',{})
     variants=result.get('variants',[])
@@ -39,16 +45,13 @@ def clear_portrait():
         st.session_state.pop('portrait_bytes',None)
 
 
-def render_image_workspace(field, label, lang):
+def render_image_workspace(field, label, lang, *, go_to=None):
     result=st.session_state.setdefault('result',{})
     brief=result.get('text_plan',{})
-    st.markdown('### '+label('Plan your image','设计配图'))
-    st.caption(label('Choose a style and a mood. We will match the details for you.',
-                     '沿用文案资料，选择照片对应的看点，自动安排图片顺序。'))
     if not brief:
+        st.markdown('### '+label('Plan your image','设计配图'))
         st.info(label('Generate a caption first so the place and key details carry over.', '先生成文案，景点、推广重点和目标人群会自动带入。'))
         return
-    st.caption(label('Draft platform: ', '草稿平台：') + platform_label(brief.get('platform', DEFAULT_PLATFORM), lang))
     platform = brief.get('platform', DEFAULT_PLATFORM)
     settings = result.get('image_settings', {})
     if settings.get('platform') != platform:
@@ -65,9 +68,13 @@ def render_image_workspace(field, label, lang):
     if st.session_state.get('form_image_subject_choice') not in subjects+['custom']:
         st.session_state['form_image_subject_choice']=subjects[0]
     lang_index=0 if lang=='中文' else 1
-    inputs, output=st.columns([1.05,1],gap='medium')
+    inputs, output=st.columns([1.85,1],gap='large')
     with inputs:
-        with st.container(border=True):
+        image_card = st.container(border=True, key='ref_image_card')
+        with image_card:
+            st.markdown('### '+label('Plan your image','设计配图'))
+            st.caption(label('Choose a style and a mood. We will match the details for you.', '选择风格和氛围，自动搭配画面细节。'))
+            st.caption(label('Draft platform: ', '草稿平台：') + platform_label(brief.get('platform', DEFAULT_PLATFORM), lang))
             st.caption(label('From your caption','沿用文案资料')+' · '+brief['attraction'])
             style=field(st.radio,'image_template','natural',label=label('What style do you like?','想要什么风格？'),options=list(VISUAL_STYLES),
                         format_func=lambda v: STYLE_LABELS[v][lang_index],horizontal=True)
@@ -117,7 +124,7 @@ def render_image_workspace(field, label, lang):
                     for key in ('image','image_source','image_plan'):result.pop(key,None)
                     st.session_state.pop('photo_digest',None)
                 if not arranged and result.get('image') is not None:
-                    st.image(result['image'],width=220,caption=label('Original upload','上传原图'))
+                    st.image(result['image'],width=220,caption=label('AI-generated concept','AI 概念图') if result.get('image_source') == 'ai_generated' else label('Original upload','上传原图'))
                     st.button(label('Remove photo','移除配图'),key='remove_photo',on_click=remove_photo)
                 if records and len(arranged)<len(records):
                     st.caption(label('Unmatched photos stay out of the post.', '未匹配看点的照片不会加入笔记。'))
@@ -136,21 +143,45 @@ def render_image_workspace(field, label, lang):
                             st.error(label('Cannot read this portrait.', '无法读取人物照片。'))
                     if st.session_state.get('portrait_bytes'):
                         st.image(st.session_state['portrait_bytes'],width=150,caption=label('Portrait reference only','仅作人物参考'))
-        st.button(label('Generate image', '生成图片'), key='generate_image', disabled=True, width='stretch',
-                  help=label('Image generation is unavailable. You can upload photos above.',
-                             '图片生成暂不可用，可在上方上传配图。'))
-    choices=simple_selections(style,mood,ratio,result.get('image') is not None,use_portrait)
+            # ZaoAPI integration: text-only generation; uploads remain local.
+            from zao_image import enabled as zao_enabled, generate_image as zao_generate, ZaoImageError
+            has_uploads = bool(result.get('photos')) or _has_reference_image(result)
+            can_generate = zao_enabled() and not has_uploads and not use_portrait and bool(subject.strip())
+            if zao_enabled():
+                st.caption(label('Image generation sends your written brief to an external AI service and may incur a charge. Uploaded photos are not sent.',
+                                 '生成图片会将文字方案发送至外部 AI 服务，可能产生费用。不会上传照片。'))
+                if has_uploads or use_portrait:
+                    st.caption(label('Remove reference photos or turn off the portrait option to generate a text-only concept.',
+                                     '请移除参考照片或关闭人物选项后生成文字概念图。'))
+            generate_clicked = st.button(label('Generate image', '生成图片'), key='generate_image',
+                type='primary', disabled=not can_generate, width='stretch',
+                help=label('Generate an AI concept image when available, or upload a photo above.',
+                           '服务可用时可生成 AI 概念图，也可在上方上传照片。'))
+    choices=simple_selections(style,mood,ratio,_has_reference_image(result),use_portrait)
     with output:
-        with st.container(border=True):
-            st.markdown('#### '+label('Your image idea','你想要的画面'))
-            ref={'sha256':st.session_state.get('photo_digest',''), 'size':list(result['image'].size),'role':'place_reference'} if result.get('image') is not None else None
+        st.markdown('### '+label('Your image idea','你想要的画面'))
+        with st.container(border=True, key='ref_image_output'):
+            ref={'sha256':st.session_state.get('photo_digest',''), 'size':list(result['image'].size),'role':'place_reference'} if _has_reference_image(result) else None
             try:
                 image_plan=build_image_brief(brief,selected_caption(st.session_state),style,selections=choices,subject=subject,notes=notes,reference=ref,portrait=st.session_state.get('portrait_reference'))
                 result['visual_brief']=image_plan
-                st.write('**'+brief['attraction']+' · '+subject+'**')
-                from xiaohongshu_templates import TEMPLATES
-                chosen=TEMPLATES[{'natural':'nature','heritage':'ancient_town','experience':'theme_park'}[style]]
-                st.write(chosen['visual'])
+                if generate_clicked:
+                    try:
+                        with st.spinner(label('Generating your image…', '正在生成图片…')):
+                            generated = zao_generate(image_plan['image_prompt'], ratio)
+                            generated = adapt_photo(generated, ratio, 'pad')
+                        result.update(image=generated, image_source='ai_generated',
+                                      image_plan={**image_plan, 'status':'generated', 'provider':'ZaoAPI'})
+                        st.success(label('Image generated. Review before publishing.', '图片已生成，请审核后发布。'))
+                    except ZaoImageError as exc:
+                        st.error(label('Image generation failed. ', '图片生成失败。') + str(exc))
+                if result.get('image_source') == 'ai_generated' and result.get('image') is not None:
+                    st.image(result['image'], width='stretch', caption=label('AI-generated concept · not a real destination photo', 'AI 概念图 · 非真实景区照片'))
+                with st.container(key='ref_image_idea' if result.get('image') is None else 'ref_image_details'):
+                    st.write('**'+brief['attraction']+' · '+subject+'**')
+                    from xiaohongshu_templates import TEMPLATES
+                    chosen=TEMPLATES[{'natural':'nature','heritage':'ancient_town','experience':'theme_park'}[style]]
+                    st.write(chosen['visual'])
                 st.caption(label('Photo order follows caption highlights.', '配图按正文看点排序；只有一张照片就做单图笔记。'))
                 order=photo_plan(brief,result.get('photos',[]))
                 previews=ordered_photos(brief,result.get('photos',[]))
@@ -159,7 +190,7 @@ def render_image_workspace(field, label, lang):
                              caption=label('Adapted preview: ', '适配预览：') + photo['name'])
                 for item in order:
                     st.write(str(item['position'])+'. '+item['subject']+' · '+item['name'])
-                if not order:
+                if not order and result.get('image') is None:
                     st.caption(label('Add photos to preview actual images.', '添加照片后可预览实际配图；没有照片时只保留文案。'))
                 st.caption(MOODS[mood][lang_index]+' · '+SIZES[ratio][lang_index])
                 if ref: st.caption(label('Your place photo will guide the scene.', '已带入你的景区照片，作为画面依据。'))
@@ -169,3 +200,14 @@ def render_image_workspace(field, label, lang):
             except ValueError as exc:
                 result.pop('visual_brief',None)
                 st.info(str(exc))
+    if go_to is not None:
+        with image_card:
+            with st.container(key='ref_image_nav'):
+                back_col, next_col = st.columns([1, 2], gap='small')
+                with back_col:
+                    st.button(label('Back', '上一步'), key='workflow_back', on_click=go_to, args=('text',), width='stretch')
+                with next_col:
+                    next_label = label('Next: Preview', '下一步：预览') if result.get('image') is not None else label('Continue without image', '暂不配图，下一步：预览')
+                    st.button(next_label, key='workflow_next', disabled=not bool(result.get('variants')), on_click=go_to, args=('preview',), type='primary', width='stretch')
+
+# PAELEAP_REFERENCE_LAYOUT_V1

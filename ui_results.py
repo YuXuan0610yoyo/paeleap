@@ -15,27 +15,35 @@ def render_results(workspace, field, label, t, lang):
     variants = result.get('variants', [])
     if workspace == 'text':
         st.markdown('### ' + label('Caption results', '文案结果'))
-        title_label = label('Title', '标题')
-        body_label = label('Caption', '正文')
-        tags_label = label('Hashtags', '话题标签')
-        if variants:
-            index = min(st.session_state.get('form_caption_variant', 0), len(variants) - 1)
-            draft = variants[index]
-            field(st.text_input, f'draft_{index}_title', draft['title'],
-                  label=title_label, label_visibility='collapsed')
-            field(st.text_area, f'draft_{index}_caption', draft['caption'],
-                  label=body_label, label_visibility='collapsed', height='stretch')
-            field(st.text_input, f'draft_{index}_hashtags', ' '.join(draft['hashtags']),
-                  label=tags_label, label_visibility='collapsed')
-        else:
-            st.text_input(title_label, key='empty_caption_title', disabled=True, label_visibility='collapsed',
-                          placeholder=label('Your title appears here after generation', '生成后在此显示标题'))
-            st.text_area(body_label, key='empty_caption_body', disabled=True,
-                         label_visibility='collapsed', height='stretch',
-                         placeholder=label('Fill in the form, then select Generate Caption.',
-                                           '填写左侧资料后，点击「生成文案」。'))
-            st.text_input(tags_label, key='empty_caption_tags', disabled=True, label_visibility='collapsed',
-                          placeholder=label('Hashtags appear here', '生成后在此显示话题标签'))
+        with st.container(key='ref_caption_post'):
+            attraction = result.get('text_plan', {}).get('attraction') or st.session_state.get('place') or st.session_state.get('example') or ''
+            st.markdown('<div class="post-masthead"><span class="avatar">p.</span><div>' +
+                        label('PAELEAP Travel Notes', 'PAELEAP 旅行手记') + '<small>' + escape(str(attraction)) + '</small></div></div>', unsafe_allow_html=True)
+            if result.get('image') is not None:
+                st.image(result['image'], width='stretch', caption=t['image'] if result.get('image_source') == 'ai_generated' else None)
+            else:
+                st.markdown('<div class="ref-photo-placeholder">' + label('Add photos in the Image step', '在图片步骤添加配图') + '</div>', unsafe_allow_html=True)
+            title_label = label('Title', '标题')
+            body_label = label('Caption', '正文')
+            tags_label = label('Hashtags', '话题标签')
+            if variants:
+                index = min(st.session_state.get('form_caption_variant', 0), len(variants) - 1)
+                draft = variants[index]
+                field(st.text_input, f'draft_{index}_title', draft['title'],
+                      label=title_label, label_visibility='collapsed')
+                field(st.text_area, f'draft_{index}_caption', draft['caption'],
+                      label=body_label, label_visibility='collapsed', height=240)
+                field(st.text_input, f'draft_{index}_hashtags', ' '.join(draft['hashtags']),
+                      label=tags_label, label_visibility='collapsed')
+            else:
+                st.text_input(title_label, key='empty_caption_title', disabled=True, label_visibility='collapsed',
+                              placeholder=label('Your title appears here after generation', '生成后在此显示标题'))
+                st.text_area(body_label, key='empty_caption_body', disabled=True,
+                             label_visibility='collapsed', height=240,
+                             placeholder=label('Fill in the form, then select Generate Caption.',
+                                               '填写左侧资料后，点击「生成文案」。'))
+                st.text_input(tags_label, key='empty_caption_tags', disabled=True, label_visibility='collapsed',
+                              placeholder=label('Hashtags appear here', '生成后在此显示话题标签'))
         return
 
     image = result.get('image')
@@ -45,18 +53,11 @@ def render_results(workspace, field, label, t, lang):
     settings = result.get('image_settings', {})
     if settings.get('platform') != saved_platform:
         settings = {'ratio': PLATFORM_PROFILES[saved_platform]['recommendations']['default_ratio'], 'fit': 'pad'}
-    if variants:
-        st.caption(label('Draft platform: ', '草稿平台：') + platform_label(saved_platform, lang))
     image_plan = result.get('image_plan', result.get('plan', {}))
     if workspace == 'image':
         st.markdown('### ' + label('Image results', '图片结果'))
-    else:
-        st.markdown('### ' + label('Final Preview', '整体预览'))
-
     if workspace == 'preview' and variants:
-        index = field(st.selectbox, 'caption_variant', 0,
-                      label=label('Preferred variation', '首选文案版本'), options=list(range(len(variants))),
-                      format_func=lambda i: label(f'Caption {i + 1}', f'文案 {i + 1}'))
+        index = min(st.session_state.get('form_caption_variant', 0), len(variants) - 1)
     with st.container(key='preview_stage' if workspace == 'preview' else 'workspace_results'):
         if workspace == 'preview' and (variants or image is not None):
             st.markdown('<div class="preview-label">' + escape(platform_label(saved_platform, lang)) + label(' · POST PREVIEW', ' · 图文预览') + '</div>', unsafe_allow_html=True)
@@ -76,7 +77,7 @@ def render_results(workspace, field, label, t, lang):
                     image = adapt_photo(image, settings['ratio'], settings['fit'])
                 st.image(image, caption=label('Uploaded photo', '本地上传配图') if result.get('image_source') == 'local_upload' else t['image'], width='stretch')
             else:
-                st.caption(label('No photos added. Add photos in Image.', '尚未添加配图。可在「图片」中上传照片。'))
+                st.markdown('<div class="ref-photo-placeholder">' + label('No photos added. Add photos in Image.', '尚未添加配图。可在「图片」中上传照片。') + '</div>', unsafe_allow_html=True)
         if workspace == 'preview':
             if variants:
                 source = variants[index]
@@ -117,3 +118,5 @@ def render_results(workspace, field, label, t, lang):
                 st.caption(label('Image brief: ', '配图方案：') + STYLE_LABELS[visual_brief['style_id']][0 if lang=='中文' else 1] + ' · ' + visual_brief['selections']['ratio'])
                 if stale:
                     st.warning(label('Caption changed. Return to Image to refresh the brief.', '文案已修改，请返回图片页更新配图方案。'))
+
+# PAELEAP_REFERENCE_LAYOUT_V1

@@ -180,11 +180,10 @@ platform_icon_css = ''.join(
     for name, filename in (('xiaohongshu', 'xiaohongshu.svg'),
                            ('douyin', 'douyin-note.svg'), ('weibo', 'weibo.svg'))
 )
-st.markdown('<style>' + (Path(__file__).parent / 'creator.css').read_text() +
-            (Path(__file__).parent / 'flow.css').read_text() +
-            'body{' + platform_icon_css + '}' +
-            '.st-key-home_logo button {background-image:url("' + asset_data('assets/paeleap-logo.webp') +
-            '") !important;}</style>', unsafe_allow_html=True)
+st.html('<style>' + (Path(__file__).parent / 'creator.css').read_text(encoding='utf-8') +
+        (Path(__file__).parent / 'flow.css').read_text(encoding='utf-8') +
+        (Path(__file__).parent / 'reference_layout.css').read_text(encoding='utf-8') +
+        '</style>')
 with st.container(key='creator_header'):
     bar_left, bar_right = st.columns([4, 1], gap='small', vertical_alignment='center')
     with bar_left:
@@ -246,98 +245,117 @@ if saved_plan and saved_plan.get('platform', DEFAULT_PLATFORM) != selected_platf
         'Platform changed. Your saved draft is still for ' + platform_label(saved_plan.get('platform', DEFAULT_PLATFORM), lang) + '. Return to Caption and generate again to update it; your edits are kept.',
         '发布平台已改变，当前草稿仍属于' + platform_label(saved_plan.get('platform', DEFAULT_PLATFORM), lang) + '。请回文案页重新生成；手动修改会保留。'))
 if workspace == 'text':
-    input_column, result_column = st.columns(2, gap='medium')
-    with input_column:
-        with st.container(border=True, key='brief_card'):
-            brief = render_input_fields(lang, start_blank=demo_mode)
-            if st.session_state.get('pending_offline_brief') != brief:
-                st.session_state.pop('pending_offline_brief', None)
-            previous = st.session_state.get('result', {})
-            if previous.get('text_plan') and brief != {'platform': DEFAULT_PLATFORM, **{k: v for k, v in previous['text_plan'].items() if k != 'language'}}:
-                st.info(label('Inputs changed. Generate again to update the saved draft.', '输入已改变，当前结果仍保留旧文案；点击生成更新。'))
-            with st.container(key='caption_actions'):
-                if st.button(t['generate'], key='generate_caption', type='primary', width='stretch', disabled=brief is None):
-                    if has_draft_edits(previous):
-                        st.session_state['pending_offline_brief'] = brief
-                    else:
+    with st.container(key='ref_caption_layout'):
+        input_column, result_column = st.columns([1.85, 1], gap='large')
+        with input_column:
+            with st.container(border=True, key='brief_card'):
+                brief = render_input_fields(lang, start_blank=demo_mode)
+                if st.session_state.get('pending_offline_brief') != brief:
+                    st.session_state.pop('pending_offline_brief', None)
+                previous = st.session_state.get('result', {})
+                if previous.get('text_plan') and brief != {'platform': DEFAULT_PLATFORM, **{k: v for k, v in previous['text_plan'].items() if k != 'language'}}:
+                    st.info(label('Inputs changed. Generate again to update the saved draft.', '输入已改变，当前结果仍保留旧文案；点击生成更新。'))
+                with st.container(key='caption_actions'):
+                    if st.button(t['generate'], key='generate_caption', type='primary', width='stretch', disabled=brief is None):
+                        if has_draft_edits(previous):
+                            st.session_state['pending_offline_brief'] = brief
+                        else:
+                            try:
+                                create_offline_preview(brief, wuzhen_demo=demo_mode)
+                                st.rerun()
+                            except Exception as exc:
+                                st.error(safe_error(exc, lang))
+                if st.session_state.get('pending_offline_brief'):
+                    st.warning(label('You edited the preview. Replace those edits with new drafts?', '预览中有手动修改，重新生成会替换这些修改。'))
+                    keep, replace = st.columns(2)
+                    if keep.button(label('Keep edits', '保留修改'), key='keep_offline_edits'):
+                        st.session_state.pop('pending_offline_brief', None)
+                        st.rerun()
+                    if replace.button(label('Replace and generate', '替换并生成'), key='replace_offline_edits'):
                         try:
-                            create_offline_preview(brief, wuzhen_demo=demo_mode)
+                            create_offline_preview(st.session_state['pending_offline_brief'], wuzhen_demo=demo_mode)
                             st.rerun()
                         except Exception as exc:
                             st.error(safe_error(exc, lang))
-            if st.session_state.get('pending_offline_brief'):
-                st.warning(label('You edited the preview. Replace those edits with new drafts?', '预览中有手动修改，重新生成会替换这些修改。'))
-                keep, replace = st.columns(2)
-                if keep.button(label('Keep edits', '保留修改'), key='keep_offline_edits'):
-                    st.session_state.pop('pending_offline_brief', None)
-                    st.rerun()
-                if replace.button(label('Replace and generate', '替换并生成'), key='replace_offline_edits'):
-                    try:
-                        create_offline_preview(st.session_state['pending_offline_brief'], wuzhen_demo=demo_mode)
-                        st.rerun()
-                    except Exception as exc:
-                        st.error(safe_error(exc, lang))
-    with result_column:
-        with st.container(border=True, key='copy_results_card', height='stretch'):
-            result = st.session_state.get('result', {})
-            if demo_draft and result.get('variants'):
-                wuzhen_demo.render_caption_result(result, field, label, lang, go_to)
-            else:
-                render_results(workspace, field, label, t, lang)
-                if result.get('variants'):
-                    st.button(label('Next: Image', '下一步：配图'), key='caption_to_image',
-                              on_click=go_to, args=('image',), width='stretch')
+        with result_column:
+            with st.container(border=True, key='copy_results_card'):
+                result = st.session_state.get('result', {})
+                if demo_draft and result.get('variants'):
+                    wuzhen_demo.render_caption_result(result, field, label, lang, go_to)
+                else:
+                    render_results(workspace, field, label, t, lang)
+                    if result.get('variants'):
+                        st.button(label('Next: Image', '下一步：配图'), key='caption_to_image',
+                                  on_click=go_to, args=('image',), width='stretch')
 
 if workspace == 'image':
-    if demo_draft:
-        image_ready = wuzhen_demo.render_image_workspace(st.session_state['result'], label, lang)
-    else:
-        from image_workspace import render_image_workspace
-        render_image_workspace(field, label, lang)
-        image_ready = st.session_state.get('result', {}).get('image') is not None
+    with st.container(key='ref_image_layout'):
+        if demo_draft:
+            image_ready = wuzhen_demo.render_image_workspace(st.session_state['result'], label, lang)
+        else:
+            from image_workspace import render_image_workspace
+            render_image_workspace(field, label, lang, go_to=go_to)
+            image_ready = st.session_state.get('result', {}).get('image') is not None
 
 if workspace == 'preview':
-    with st.container(key='publish_toolbar'):
-        publish_intro, publish_action = st.columns([3, 1], gap='small', vertical_alignment='center')
-        with publish_intro:
+    preview_result = st.session_state.get('result', {})
+    preview_variants = preview_result.get('variants', [])
+    with st.container(key='ref_preview_header'):
+        intro, variant_col = st.columns([1.85, 1], gap='large', vertical_alignment='bottom')
+        with intro:
+            st.markdown('### ' + label('Final preview', '整体预览'))
             st.caption(label('Review your post before sharing.', '发布前请核对图文内容。'))
-        with publish_action:
-            with st.popover(label('Publish options', '发布选项'), width='stretch',
-                            disabled=not bool(st.session_state.get('result', {}).get('variants'))):
-                with st.container(key='publish_panel'):
+            if preview_variants:
+                st.caption(label('Draft platform: ', '草稿平台：') + platform_label(saved_plan.get('platform', DEFAULT_PLATFORM), lang) + label(' · Draft language: Chinese', ' · 草稿语言：中文'))
+        with variant_col:
+            if preview_variants and not demo_draft:
+                field(st.selectbox, 'caption_variant', 0, label=label('Preferred variation', '首选文案版本'),
+                      options=list(range(len(preview_variants))),
+                      format_func=lambda i: label(f'Caption {i + 1}', f'文案 {i + 1}'))
+    with st.container(key='ref_preview_layout'):
+        preview_col, publish_col = st.columns([1.85, 1], gap='large')
+        with preview_col:
+            from mobile_preview import render_mobile_preview
+            mobile_preview_slot = st.container()
+            with st.expander(label('Edit post and download individual files', '编辑图文及单独下载文件'), expanded=False):
+                if demo_draft:
+                    wuzhen_demo.render_post(preview_result, label, lang)
+                else:
+                    render_results(workspace, field, label, t, lang)
+            with mobile_preview_slot:
+                render_mobile_preview(st.session_state.get('result', {}), label, lang, demo=demo_draft)
+            preview_result = st.session_state.get('result', {})
+            custom = preview_result.get('text_plan', {}).get('custom_answers', {})
+            if custom:
+                with st.expander(label('Custom editing preferences', '自定义编辑偏好')):
+                    for key, en, zh in [('audience', 'Audience', '目标人群'), ('tone', 'Tone', '文本风格'),
+                                        ('purpose', 'Purpose', '推文目的'), ('category', 'Category detail', '景区类型说明')]:
+                        if custom.get(key):
+                            st.text(label(en, zh) + ': ' + custom[key])
+                    st.caption(label('Offline templates use the selected base tone and purpose. Refine the text before publishing.',
+                                     '离线模板按基础风格和目的生成，请在发布前进一步编辑。'))
+            if demo_draft and preview_result.get('variants'):
+                index, title, caption, hashtags = wuzhen_demo._current_draft(preview_result)
+                with st.expander(label('Edit final demo caption', '编辑最终演示文案')):
+                    field(st.text_input, f'draft_{index}_title', title, label=label('Title', '标题'))
+                    field(st.text_area, f'draft_{index}_caption', caption, label=label('Caption', '正文'))
+                    field(st.text_area, f'draft_{index}_hashtags', hashtags, label=label('Hashtags', '话题标签'))
+        with publish_col:
+            with st.container(key='publish_panel'):
+                if preview_variants:
                     render_publishing(st.session_state.get('result', {}), label, lang, demo=demo_draft)
                     if demo_draft:
                         with st.expander(label('Demo only', '仅供演示')):
                             st.caption(label('This is a simulation, not a real publication.', '此操作仅模拟发布，不会实际发布。'))
                             st.button(label('Simulate publishing', '模拟发布'), key='wuzhen_publish',
-                                      disabled=st.session_state.get('result', {}).get('image') is None,
-                                      on_click=complete_demo_publish, args=(saved_plan['platform'],),
-                                      width='stretch')
-    if demo_draft:
-        wuzhen_demo.render_post(st.session_state['result'], label, lang)
-    else:
-        with st.container(border=False):
-            render_results(workspace, field, label, t, lang)
-    preview_result = st.session_state.get('result', {})
-    custom = preview_result.get('text_plan', {}).get('custom_answers', {})
-    if custom:
-        with st.expander(label('Custom editing preferences', '自定义编辑偏好')):
-            for key, en, zh in [('audience', 'Audience', '目标人群'), ('tone', 'Tone', '文本风格'),
-                                ('purpose', 'Purpose', '推文目的'), ('category', 'Category detail', '景区类型说明')]:
-                if custom.get(key):
-                    st.text(label(en, zh) + ': ' + custom[key])
-            st.caption(label('Offline templates use the selected base tone and purpose. Refine the text before publishing.',
-                             '离线模板按基础风格和目的生成，请在发布前进一步编辑。'))
-    if demo_draft and preview_result.get('variants'):
-        index, title, caption, hashtags = wuzhen_demo._current_draft(preview_result)
-        with st.expander(label('Edit final demo caption', '编辑最终演示文案')):
-            field(st.text_input, f'draft_{index}_title', title, label=label('Title', '标题'))
-            field(st.text_area, f'draft_{index}_caption', caption, label=label('Caption', '正文'))
-            field(st.text_area, f'draft_{index}_hashtags', hashtags, label=label('Hashtags', '话题标签'))
+                                      disabled=preview_result.get('image') is None,
+                                      on_click=complete_demo_publish, args=(saved_plan['platform'],), width='stretch')
+                else:
+                    st.caption(label('Generate a caption to unlock publishing.', '生成文案后即可使用发布选项。'))
 
 result = st.session_state.get('result', {})
 has_copy = bool(result.get('variants'))
-if workspace != 'text':
+if workspace == 'preview' or (workspace == 'image' and (demo_draft or not saved_plan)):
     with st.container(key='workflow_actions'):
         back_col, next_col = st.columns(2)
         with back_col:
@@ -351,3 +369,5 @@ if workspace != 'text':
                 st.button(next_label, key='workflow_next',
                           disabled=not has_copy or (demo_draft and not image_ready),
                           on_click=go_to, args=('preview',), type='primary', width='stretch')
+
+# PAELEAP_REFERENCE_LAYOUT_V1
